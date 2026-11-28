@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist de Estudo — Técnico de Enfermagem</title>
+<style>
+  :root { --bg:#f4f7fb; --card:#fff; --txt:#1d2733; --muted:#5b6b7b; --ok:#1f9d55; --line:#dce3ec; --head:#1e3a5f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  header { background:var(--head); color:#fff; padding:22px 16px 40px; }
+  header h1 { margin:0 0 4px; font-size:1.45rem; }
+  header p { margin:0; opacity:.85; font-size:.95rem; }
+  main { max-width:860px; margin:0 auto; padding:0 16px 16px; }
+  .progress-box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:-24px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  .progress-info { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:.95rem; margin-bottom:12px; }
+  .road { position:relative; height:52px; border-radius:10px; overflow:hidden; background:repeating-linear-gradient(90deg,#e5e7eb 0 22px,#d1d5db 22px 44px); }
+  .fill { position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(90deg,#bfdbfe,#60a5fa); transition:width .4s ease; }
+  .ambulance { position:absolute; top:50%; left:0; font-size:30px; line-height:1; transform:translateY(-50%); transition:left .4s ease; }
+  .ambulance.bob { animation:bob .5s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform:translateY(-50%); } 50% { transform:translateY(calc(-50% - 3px)); } }
+  .toolbar { display:flex; justify-content:flex-end; margin:12px 0 0; }
+  .btn { background:#fff; border:1px solid var(--line); border-radius:8px; padding:6px 12px; font-size:.9rem; cursor:pointer; color:var(--txt); }
+  .btn:hover { background:#f1f5f9; }
+  .item { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:12px 0; }
+  .item.done { border-color:var(--ok); background:#f2fbf6; }
+  .item-title { margin:0 0 10px; font-weight:600; line-height:1.35; }
+  .checks { display:flex; flex-wrap:wrap; gap:8px 20px; }
+  .checks label { display:flex; align-items:center; gap:6px; font-size:.95rem; cursor:pointer; user-select:none; }
+  .checks input { width:18px; height:18px; accent-color:var(--ok); cursor:pointer; }
+  footer { text-align:center; color:var(--muted); font-size:.9rem; padding:24px 16px 40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Checklist de Estudo — Técnico de Enfermagem</h1>
+  <p>Itens b a x · marque li, questões e revisei em cada item</p>
+</header>
+
+<main>
+  <section class="progress-box">
+    <div class="progress-info">
+      <span id="status">A ambulância está a caminho…</span>
+      <span><strong id="pct">0%</strong> · <span id="count"></span></span>
+    </div>
+    <div class="road">
+      <div class="fill" id="fill"></div>
+      <span class="ambulance bob" id="ambulance">🚑</span>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <button class="btn" id="reset" type="button">Zerar progresso</button>
+  </div>
+
+  <div id="list"></div>
+</main>
+
+<footer>Criado por Profª Drª Vanessa Pedroso</footer>
+
+<script>
+const KEY = "plantao-checklist-tecnico-v1";
+const TYPES = [["li", "li"], ["questoes", "questões"], ["revisei", "revisei"]];
+const ITEMS = [
+  { id: "b", text: "b. Legislação do SUS: Constituição Federal de 1988 (arts. 196 a 200), Lei nº 8.080/1990 e Decreto nº 7.508/2011" },
+  { id: "c", text: "c. Atenção Básica: Estratégia Saúde da Família (ESF), e-SUS AB e Portaria nº 2.436/2017 (PNAB)" },
+  { id: "d", text: "d. Normas sobre os sistemas e subsistemas do SUS: Portaria de Consolidação nº 4/GM/MS/2017" },
+  { id: "e", text: "e. Noções de anatomia e fisiologia humana: alterações anatômicas e sinais vitais" },
+  { id: "f", text: "f. Necessidades humanas básicas: oxigenação, nutrição, dietética, hidratação, eliminações, higiene e conforto" },
+  { id: "g", text: "g. Microbiologia, parasitologia e epidemiologia" },
+  { id: "h", text: "h. Educação, prevenção e controle de infecções em serviços de saúde e na comunidade" },
+  { id: "i", text: "i. Preparo, manuseio, limpeza, assepsia, desinfecção e esterilização de materiais" },
+  { id: "j", text: "j. Doenças em geral: prevenção, sinais, sintomas, orientações, cuidados e tratamento" },
+  { id: "k", text: "k. Sistematização da Assistência de Enfermagem (SAE) e Diagnóstico de Enfermagem" },
+  { id: "l", text: "l. Administração e gestão dos serviços de saúde; cuidados gerais, infectocontagiosas, pré-natal e puerpério" },
+  { id: "m", text: "m. Atendimento à saúde da criança em sua integridade" },
+  { id: "n", text: "n. Cuidados de enfermagem: medicamentos, cateteres, drenos, sondas, feridas, terapia respiratória e conforto" },
+  { id: "o", text: "o. Educação Permanente, Legislação em Enfermagem e Legislação Básica do SUS" },
+  { id: "q", text: "q. Calendário Nacional de Vacinação, Vigilância Epidemiológica/em Saúde e Segurança do Paciente" },
+  { id: "r", text: "r. Política Nacional de Humanização (PNH / HumanizaSUS)" },
+  { id: "t", text: "t. Assistência em exames: preparo do leito, movimentação, transporte e contenção do paciente" },
+  { id: "u", text: "u. Assistência de enfermagem: serviços básicos, clínica-cirúrgica, urgência/emergência e paciente crítico" },
+  { id: "v", text: "v. Farmacologia aplicada à enfermagem: cálculo de medicamentos e soluções, características e efeitos" },
+  { id: "w", text: "w. Prevenção de acidentes e primeiros socorros" },
+  { id: "x", text: "x. Políticas Nacionais de Saúde, RAS, programas de ciclos de vida e agravos, direitos e saúde do trabalhador" }
+];
+
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* navegador sem armazenamento */ }
+}
+
+const list = document.getElementById("list");
+const rows = {};
+
+function buildList() {
+  ITEMS.forEach(function (it) {
+    const div = document.createElement("div");
+    div.className = "item";
+
+    const title = document.createElement("p");
+    title.className = "item-title";
+    title.textContent = it.text;
+
+    const checks = document.createElement("div");
+    checks.className = "checks";
+
+    TYPES.forEach(function (t) {
+      const key = t[0], label = t[1];
+      const lab = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!(state[it.id] && state[it.id][key]);
+      cb.addEventListener("change", function () {
+        state[it.id] = state[it.id] || {};
+        state[it.id][key] = cb.checked;
+        save();
+        refresh(it.id);
+        updateProgress();
+      });
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(" " + label));
+      checks.appendChild(lab);
+    });
+
+    div.appendChild(title);
+    div.appendChild(checks);
+    list.appendChild(div);
+    rows[it.id] = div;
+    refresh(it.id);
+  });
+}
+
+function refresh(id) {
+  const s = state[id] || {};
+  const complete = TYPES.every(function (t) { return !!s[t[0]]; });
+  rows[id].classList.toggle("done", complete);
+}
+
+function updateProgress() {
+  const total = ITEMS.length * TYPES.length;
+  let done = 0;
+  ITEMS.forEach(function (it) {
+    TYPES.forEach(function (t) {
+      if (state[it.id] && state[it.id][t[0]]) done++;
+    });
+  });
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const amb = document.getElementById("ambulance");
+
+  document.getElementById("pct").textContent = pct + "%";
+  document.getElementById("count").textContent = done + " de " + total + " marcações";
+  document.getElementById("fill").style.width = pct + "%";
+  amb.style.left = "calc(" + (pct * 0.9) + "% + 4px)";
+  amb.classList.toggle("bob", pct < 100);
+  document.getElementById("status").textContent =
+    pct >= 100 ? "Chegamos ao hospital! 🏥 Checklist concluído." : "A ambulância está a caminho…";
+}
+
+document.getElementById("reset").addEventListener("click", function () {
+  if (!confirm("Zerar todo o progresso desta página?")) return;
+  state = {};
+  save();
+  ITEMS.forEach(function (it) {
+    rows[it.id].querySelectorAll("input").forEach(function (cb) { cb.checked = false; });
+    refresh(it.id);
+  });
+  updateProgress();
+});
+
+buildList();
+updateProgress();
+</script>
+</body>
+</html>
